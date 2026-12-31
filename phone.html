@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="he" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Home Stream · כיס</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:930px;padding:24px 5% 80px;background:radial-gradient(ellipse at 85% -10%,#15344a,transparent 520px),#090e17;color:#f5f9fd;font:16px/1.55 Arial,sans-serif;min-height:100vh}header,form,nav,.line{display:flex;align-items:center;gap:10px}header{justify-content:space-between;margin-bottom:36px}b{font-size:20px;letter-spacing:-.7px}b i{color:#55ebca}small,p,summary{color:#abc0d2}h1{font-size:clamp(30px,5vw,48px);margin:0;letter-spacing:-1.6px}button,input,select,a,label{font:inherit;border:0;border-radius:14px;padding:12px;color:inherit;background:#1b293b;cursor:pointer;text-decoration:none;display:inline-block}button:hover,a:hover,label:hover{filter:brightness(1.2)}input{min-width:0;flex:1;background:#121f30;border:1px solid #334558;cursor:text}nav{margin:22px 0}nav button{flex:1;padding:10px 4px}.on,form button,.cta{background:#61efd0;color:#061d21;font-weight:700}#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(135px,1fr));gap:22px 14px}#grid button{text-align:right;padding:0;background:none;overflow:hidden;align-self:start}img{display:block;width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:14px;background:#162539;margin-bottom:6px}strong{display:block;overflow-wrap:anywhere}section,details{margin:18px 0;padding:18px;border:1px solid #26364a;background:#111c2c;border-radius:20px}select,video{width:100%;margin:8px 0}summary{cursor:pointer}.line{flex-wrap:wrap}#note{color:#7aeacf}#logout{padding:4px 10px;font-size:14px}[hidden]{display:none!important}
+</style>
+<header><b dir="ltr"><i>▶</i> Home Stream</b><button id="logout" hidden>ניתוק</button></header>
+<h1>מה לוקחים לדרך?</h1>
+<p>מורידים עכשיו וצופים גם במצב טיסה.</p>
+<details id="offline"><summary>צפייה בקובץ מהטלפון</summary>
+<p id="ready">לצפייה בלי רשת אפשר גם לפתוח את הקובץ ישירות מתיקיית ההורדות.</p>
+<label class="cta">בחירת סרט או פרק<input id="pick" hidden type="file" accept="video/*,.mkv,.m4v,.avi"></label>
+<video id="player" hidden controls playsinline></video><p>באייפון שמור ב״ב־iPhone שלי״. אם הדפדפן לא תומך בפורמט, פתח את הקובץ ב־VLC.</p></details>
+<section id="gate"><strong>חיבור לספרייה הפרטית</strong><p>אם הגדרת Tailscale, הפעל אותו והדבק את כתובת התוסף הפרטית מתוך Stremio.txt במחשב השרת. הכתובת תישמר בלשונית הנוכחית בלבד.</p><form id="login"><input id="secret" type="password" dir="ltr" required autocomplete="off" placeholder="https://…/manifest.json" aria-label="כתובת התוסף"><button>חיבור</button></form></section>
+<main hidden id="main">
+<nav><button id="movie" class="on">סרטים</button><button id="series">סדרות</button><button id="library">בשרת</button></nav>
+<form id="search"><input type="search" id="q" minlength="2" required placeholder="חיפוש לפי שם באנגלית או מזהה IMDb" aria-label="חיפוש"><button>חיפוש</button></form>
+<details><summary>תוסף להורדות מקומיות באנדרואיד</summary><p>בנה את Home Pocket לפי ההוראות במאגר והתקן אותו, בחר את הקבצים שהורדת והפעל את השירות. התקן את התוסף מתוך האפליקציה כשיש אינטרנט. השאר את השירות פעיל ובחר Home Pocket ב־Stremio. אם Stremio לא נטען במצב טיסה, השתמש בנגן הקבצים שלמעלה.</p><a id="apk" class="cta">הורדת APK לאנדרואיד</a></details>
+</main><p id="note" role="status"></p><section hidden id="detail"></section><div id="grid"></div>
+<script>
+const $=id=>document.getElementById(id),say=t=>$('note').textContent=t
+let key=sessionStorage.hs||'',type='movie',seq=0,blob
+if('serviceWorker'in navigator)navigator.serviceWorker.register('/phone-sw.js',{scope:'/phone'}).then(()=>navigator.serviceWorker.ready).then(()=>$('ready').textContent='הנגן נשמר בדפדפן. פתח את הדף הזה שוב באותו דפדפן ובחר את הקובץ שהורדת.').catch(()=>{})
+if(!navigator.onLine)$('offline').open=true
+$('pick').onchange=()=>{const f=$('pick').files[0];if(!f)return;if(blob)URL.revokeObjectURL(blob);const v=$('player');v.hidden=false;v.src=blob=URL.createObjectURL(f);v.play().catch(()=>{})}
+const path=s=>'/'+key+'/'+s
+async function api(s){const r=await fetch(path(s),{cache:'no-store'});if(!r.ok)throw Error();return r.json()}
+async function login(){
+ try{if(!/^[a-f0-9]{48}$/.test(key)||(await api('manifest.json')).id!=='local.stream.lan')throw Error()
+ sessionStorage.hs=key;$('gate').hidden=true;$('main').hidden=$('logout').hidden=false;$('apk').href=path('android');$('apk').hidden=true;fetch(path('android'),{method:'HEAD'}).then(r=>{$('apk').hidden=!r.ok}).catch(()=>{});say('');$('library').click()
+ }catch{say('לא ניתן להתחבר. בדוק את כתובת התוסף ואת החיבור לשרת. אפשר עדיין לצפות בקובץ שמור.')}
+}
+$('login').onsubmit=e=>{e.preventDefault();key=$('secret').value.trim().match(/(?:^|\/)([a-f0-9]{48})(?:\/manifest\.json)?$/)?.[1]||'';$('secret').value='';login()}
+$('logout').onclick=()=>{sessionStorage.removeItem('hs');location.reload()}
+function reset(){seq++;$('detail').hidden=true;$('grid').replaceChildren();say('');return seq}
+function el(t,s){const n=document.createElement(t);n.textContent=s;return n}
+async function show(item){
+ const n=++seq,d=$('detail');d.hidden=false;d.replaceChildren(el('strong',item.name));say('');d.scrollIntoView({behavior:'smooth'})
+ const a=el('a','הורדה לטלפון');a.className='cta';a.download=''
+ function choose(id){a.href=path('download/'+id+'?title='+encodeURIComponent(item.name))}
+ if(type==='series'){
+ say('טוען פרקים…')
+ try{const info=await api('find?type=series&id='+item.id);if(n!==seq)return
+ if(!info.episodes.length)throw Error()
+ const seasons=el('select',''),episodes=el('select','');d.append(seasons,episodes)
+ for(const s of [...new Set(info.episodes.map(x=>x.s))].sort((a,b)=>(a||999)-(b||999)))seasons.add(new Option('עונה '+s,s))
+ seasons.onchange=()=>{episodes.replaceChildren();for(const x of info.episodes.filter(x=>x.s==seasons.value).sort((a,b)=>a.e-b.e))episodes.add(new Option('פרק '+x.e+' · '+(x.title||''),x.id));choose(episodes.value)}
+ episodes.onchange=()=>choose(episodes.value);seasons.onchange();say('')
+ }catch{say('לא נמצאו פרקים זמינים כרגע');return}
+ }else choose(item.id)
+ d.append(el('p','ההורדה תלויה בזמינות המקור. השאר את שם הקובץ כפי שהוא כדי שהתוסף יזהה אותו.'),a)
+ a.onclick=()=>{say('מכין להורדה… בדוק שההורדה הסתיימה בדפדפן לפני מעבר למצב טיסה.')}
+}
+function render(items){
+ say(items.length?'':'אין תוצאות להצגה')
+ for(const x of items){const b=el('button',''),img=new Image();img.loading='lazy';img.alt='';img.referrerPolicy='no-referrer';img.src='https://images.metahub.space/poster/small/'+x.id.split(':')[0]+'/img';img.onerror=()=>img.hidden=true
+ b.append(img,el('strong',x.name),el('small',type==='library'?(x.finished?'נשמר בשרת':'בהכנה'):x.year||''));b.onclick=()=>show(x);$('grid').append(b)}
+}
+for(const t of ['series','movie','library'])$(t).onclick=async()=>{type=t;const n=reset();document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.id===t));$('search').hidden=t==='library'
+ if(t==='library'){try{const list=await api('library');if(n===seq)render(list)}catch{say('השרת לא זמין')}}else $('q').focus()}
+$('search').onsubmit=async e=>{e.preventDefault();const n=reset(),q=$('q').value.trim();say('מחפש…')
+ try{const im=/^tt\d{5,12}$/.test(q),data=await api('find?type='+type+(im?'&id=':'&q=')+encodeURIComponent(q));if(n===seq)render(im?[{name:data.name,id:q}]:data)}catch{say('החיפוש נכשל. נסה שוב בעוד רגע.')}}
+if(key)login()
+</script></html>

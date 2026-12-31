@@ -1,0 +1,28 @@
+{
+  "name": "home-stream",
+  "version": "1.0.0",
+  "description": "Self-hosted Stremio streaming, shared cache and mobile downloads",
+  "main": "server.mjs",
+  "scripts": {
+    "test": "node series-test.mjs && node test.mjs && node load-test.mjs",
+    "start": "node server.mjs",
+    "supervise": "node run.cjs",
+    "archive": "node film.cjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "express": "^4.22.3",
+    "mime-types": "^3.0.2",
+    "pm2": "^7.1.4",
+    "range-parser": "^2.0.0",
+    "stremio-addon-sdk": "^1.6.10",
+    "webtorrent": "^3.0.21"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "private": true
+}

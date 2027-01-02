@@ -1,3 +1,4 @@
+import {installNews,newsManifest,newsRoute} from './news.mjs'
 import express from 'express'
 import sdk from 'stremio-addon-sdk'
 import WebTorrent from 'webtorrent'
@@ -17,8 +18,10 @@ export function build(client,root,lookup,base,token){
   return pending.get(id)
  }
  const app=express(), db=storage(client,root,lookup)
- const addon=new sdk.addonBuilder({id:'local.stream.lan',name:'Home Stream',version:'1.0.0',types:['movie','series'],resources:['stream'],catalogs:[],idPrefixes:['tt']})
+ const addon=new sdk.addonBuilder({id:'local.stream.lan',name:'Home Stream',...newsManifest})
+ installNews(addon)
  addon.defineStreamHandler(async({id,type})=>{
+  if(type==='tv')return newsRoute('stream/tv/'+id+'.json')||{streams:[]}
   if(!/^tt\d{5,12}(:\d{1,3}:\d{1,4})?$/.test(id)||(type==='series')!==id.includes(':'))return {streams:[]}
   try{
    const cached=db.has(id),row=cached?null:(await lookup(id)).rows[0]
